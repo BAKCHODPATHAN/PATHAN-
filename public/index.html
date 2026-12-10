@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RK RAJA XWD — Smart Control & Error Dashboard</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #07070c;
+      --card: #12121b;
+      --card-2: #181826;
+      --border: #2a1824;
+      --border-soft: #29293d;
+      --text: #f4f4fa;
+      --muted: #a4a4be;
+      --accent: #ff2e55;
+      --accent-2: #ff6b2b;
+      --ok: #16a34a;
+      --warn: #eab308;
+      --err: #ef4444;
+      --info: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: radial-gradient(circle at top right, rgba(255, 46, 85, 0.12), transparent 45%), var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card-2);
+      border: 1px solid var(--border-soft);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 10px var(--warn);
+    }
+
+    .dot.online {
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .dot.offline {
+      background: var(--err);
+      box-shadow: 0 0 10px var(--err);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .card-title {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ff6b81;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 9px 0 5px;
+    }
+
+    input[type="text"],
+    input[type="file"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: #0b0b11;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      flex: 1;
+      min-width: 110px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-login {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+    }
+
+    .btn-stop {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      flex: 0 0 auto;
+      min-width: auto;
+      padding: 7px 11px;
+      font-size: 12px;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border-soft);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 9px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .error-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 12px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .error-banner.ok {
+      background: rgba(22, 163, 74, 0.12);
+      border-color: rgba(22, 163, 74, 0.35);
+      color: #86efac;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #logStream {
+      background: #07070b;
+      border: 1px solid #242438;
+      border-radius: 10px;
+      padding: 10px;
+      height: 310px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .log-item {
+      padding: 4px 7px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      border-left: 3px solid var(--info);
+      background: rgba(255, 255, 255, 0.02);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-item.error {
+      border-left-color: var(--err);
+      background: rgba(239, 68, 68, 0.11);
+      color: #fecaca;
+    }
+
+    .log-item.warn {
+      border-left-color: var(--warn);
+      background: rgba(234, 179, 8, 0.1);
+      color: #fef08a;
+    }
+
+    .log-item.success {
+      border-left-color: var(--ok);
+      background: rgba(22, 163, 74, 0.09);
+      color: #bbf7d0;
+    }
+
+    .log-time {
+      color: var(--muted);
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-title">RK RAJA XWD — SMART DASHBOARD</div>
+        <div class="brand-sub">Live Control • Error Inspector • Call & Voice Automation</div>
+      </div>
+      <div class="live-pill">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">कनेक्ट हो रहा है...</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>1. AppState सेशन</span>
+          <button type="button" class="btn-ghost" id="sampleStateBtn">फॉर्मेट जांचें</button>
+        </div>
+        <label for="appStateInput">AppState JSON Array</label>
+        <textarea id="appStateInput" placeholder='[{"key":"c_user","value":"61597109438306"},{"key":"xs","value":"..."}]'></textarea>
+        <div class="btn-row">
+          <button type="button" id="loginBtn" class="btn-login">🔐 लॉगिन करें</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. टारगेट व लूप कंट्रोल</span>
+        </div>
+        <label for="targetUID">GC / Inbox UID</label>
+        <input type="text" id="targetUID" placeholder="उदाहरण: 1600494831886108" />
+
+        <label for="genderSelect">वॉइस कैरेक्टर</label>
+        <select id="genderSelect">
+          <option value="random">Random (Male / Female)</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+
+        <label for="txtFile">TXT फ़ाइल अपलोड</label>
+        <input type="file" id="txtFile" accept=".txt,text/plain" />
+
+        <label for="rawText">या टेक्स्ट लाइनें (हर लाइन एक मैसेज/ऑडियो)</label>
+        <textarea id="rawText" placeholder="Hello group&#10;Testing automation loop"></textarea>
+
+        <div class="btn-row">
+          <button type="button" id="startBtn" class="btn-start">▶ शुरू करें</button>
+          <button type="button" id="stopBtn" class="btn-stop">⏹ स्टॉप करें</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>3. लाइव स्टेटस और लेटेस्ट एरर</span>
+      </div>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">लॉगिन स्टेटस</div>
+          <div class="stat-val" id="stLogin">No</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">रनिंग स्टेटस</div>
+          <div class="stat-val" id="stRunning">IDLE</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">कॉल / मोड स्टेटस</div>
+          <div class="stat-val" id="stCall">IDLE</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">भाषा</div>
+          <div class="stat-val" id="stLang">AUTO</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">प्रोग्रेस</div>
+          <div class="stat-val" id="stLine">0 / 0</div>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner ok">
+        कोई सक्रिय एरर नहीं है।
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="card-title" style="margin: 0;">
+          <span>4. स्मार्ट एरर व लाइव लॉग कंसोल</span>
+        </div>
+        <div class="filters">
+          <button type="button" class="btn-ghost filter-btn active" data-filter="all">सभी (<span id="cntAll">0</span>)</button>
+          <button type="button" class="btn-ghost filter-btn" data-filter="error">एरर (<span id="cntErr">0</span>)</button>
+          <button type="button" class="btn-ghost filter-btn" data-filter="warn">चेतावनी (<span id="cntWarn">0</span>)</button>
+          <button type="button" class="btn-ghost" id="copyLogsBtn">कॉपी</button>
+          <button type="button" class="btn-ghost" id="clearLogsBtn">साफ़ करें</button>
+        </div>
+      </div>
+      <div id="logStream"></div>
+    </div>
+  </div>
+
+  <script>
+    const logStream = document.getElementById('logStream');
+    const errorBanner = document.getElementById('errorBanner');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+
+    let currentFilter = 'all';
+    let counts = { all: 0, error: 0, warn: 0 };
+
+    function classifyLog(text) {
+      const s = String(text || '');
+      if (s.includes('❌') || /\berror\b/i.test(s) || /failed/i.test(s) || /विफल/.test(s) || /एरर/.test(s)) {
+        return 'error';
+      }
+      if (s.includes('⚠️') || /\bwarn\b/i.test(s) || /चेतावनी/.test(s) || /कट गया/.test(s)) {
+        return 'warn';
+      }
+      if (s.includes('✅') || s.includes('⚡') || s.includes('🚀') || /सफल/.test(s)) {
+        return 'success';
+      }
+      return 'info';
+    }
+
+    function updateCounters() {
+      document.getElementById('cntAll').textContent = counts.all;
+      document.getElementById('cntErr').textContent = counts.error;
+      document.getElementById('cntWarn').textContent = counts.warn;
+    }
+
+    function applyFilter() {
+      const items = logStream.querySelectorAll('.log-item');
+      items.forEach((el) => {
+        const lvl = el.dataset.level;
+        if (currentFilter === 'all') {
+          el.style.display = '';
+        } else if (currentFilter === 'error') {
+          el.style.display = lvl === 'error' ? '' : 'none';
+        } else if (currentFilter === 'warn') {
+          el.style.display = lvl === 'warn' || lvl === 'error' ? '' : 'none';
+        }
+      });
+    }
+
+    function pushLog(message, forcedLevel = null) {
+      const text = String(message ?? '');
+      const level = forcedLevel || classifyLog(text);
+      const time = new Date().toLocaleTimeString();
+
+      counts.all += 1;
+      if (level === 'error') {
+        counts.error += 1;
+        errorBanner.className = 'error-banner';
+        errorBanner.textContent = `[${time}] ${text}`;
+      } else if (level === 'warn') {
+        counts.warn += 1;
+      }
+      updateCounters();
+
+      const item = document.createElement('div');
+      item.className = `log-item ${level}`;
+      item.dataset.level = level;
+
+      const tSpan = document.createElement('span');
+      tSpan.className = 'log-time';
+      tSpan.textContent = `[${time}]`;
+
+      const mSpan = document.createElement('span');
+      mSpan.textContent = text;
+
+      item.appendChild(tSpan);
+      item.appendChild(mSpan);
+      logStream.appendChild(item);
+
+      applyFilter();
+      logStream.scrollTop = logStream.scrollHeight;
+    }
+
+    function renderState(s) {
+      if (!s) return;
+      document.getElementById('stLogin').textContent = s.loggedIn
+        ? `Yes (${s.uid || 'UID'})`
+        : 'No';
+      document.getElementById('stRunning').textContent = s.running ? 'RUNNING' : 'IDLE';
+      document.getElementById('stCall').textContent = s.callStatus || 'IDLE';
+      document.getElementById('stLang').textContent = s.detectedLang || 'AUTO';
+      document.getElementById('stLine').textContent = `${s.currentLine || 0} / ${s.totalLines || 0}`;
+
+      if (s.lastError) {
+        errorBanner.className = 'error-banner';
+        errorBanner.textContent = s.lastError;
+      }
+    }
+
+    const socket = io({
+      reconnection: true,
+      reconnectionDelay: 1000,
+      timeout: 20000
+    });
+
+    socket.on('connect', () => {
+      connDot.className = 'dot online';
+      connText.textContent = 'सॉकेट लाइव है';
+      pushLog('🔌 सर्वर सॉकेट जुड़ गया', 'success');
+    });
+
+    socket.on('disconnect', (reason) => {
+      connDot.className = 'dot offline';
+      connText.textContent = 'सॉकेट डिस्कनेक्ट';
+      pushLog(`⚠️ सर्वर सॉकेट कट गया (${reason || 'connection lost'})`, 'warn');
+    });
+
+    socket.on('connect_error', (err) => {
+      connDot.className = 'dot offline';
+      connText.textContent = 'कनेक्शन एरर';
+      pushLog(`❌ सॉकेट कनेक्शन एरर: ${err && err.message ? err.message : 'connect_error'}`, 'error');
+    });
+
+    socket.on('log', (msg) => pushLog(msg));
+    socket.on('state', (s) => renderState(s));
+
+    window.addEventListener('error', (ev) => {
+      pushLog(`❌ Browser Script Error: ${ev.message || 'Unknown error'}`, 'error');
+    });
+
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason || 'Promise rejected');
+      pushLog(`❌ Unhandled Promise Error: ${reason}`, 'error');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        applyFilter();
+      });
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      logStream.innerHTML = '';
+      counts = { all: 0, error: 0, warn: 0 };
+      updateCounters();
+      errorBanner.className = 'error-banner ok';
+      errorBanner.textContent = 'लॉग साफ़ कर दिया गया है।';
+    });
+
+    document.getElementById('copyLogsBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(logStream.innerText);
+        pushLog('✅ सभी लॉग क्लिपबोर्ड पर कॉपी हो गए', 'success');
+      } catch (err) {
+        pushLog(`❌ कॉपी एरर: ${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('sampleStateBtn').addEventListener('click', () => {
+      const raw = document.getElementById('appStateInput').value.trim();
+      if (!raw) {
+        pushLog('❌ AppState बॉक्स खाली है', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          pushLog('❌ AppState एक JSON Array होना चाहिए [...]', 'error');
+          return;
+        }
+        const hasCUser = parsed.some((x) => (x.key || x.name) === 'c_user');
+        const hasXs = parsed.some((x) => (x.key || x.name) === 'xs');
+        pushLog(
+          `✅ JSON सही है (${parsed.length} कुकीज़) | c_user: ${hasCUser ? 'OK' : 'MISSING'} | xs: ${hasXs ? 'OK' : 'MISSING'}`,
+          hasCUser && hasXs ? 'success' : 'warn'
+        );
+      } catch (err) {
+        pushLog(`❌ JSON पार्स एरर: ${err.message}`, 'error');
+      }
+    });
+
+    async function safeJsonFetch(url, options, timeoutMs = 20000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        const text = await res.text();
+        let data = {};
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (parseErr) {
+          throw new Error(`Invalid JSON response (${res.status}): ${text.slice(0, 120)}`);
+        }
+        if (!res.ok) {
+          throw new Error(data.error || data.message || `HTTP ${res.status}`);
+        }
+        return data;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          throw new Error(`Request timeout (${timeoutMs / 1000}s) on ${url}`);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const appStateVal = document.getElementById('appStateInput').value.trim();
+      pushLog('⏳ लॉगिन भेजा जा रहा है...');
+      try {
+        const data = await safeJsonFetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appState: appStateVal })
+        });
+        pushLog(`✅ लॉगिन सफल | UID: ${data.uid || 'N/A'}`, 'success');
+      } catch (err) {
+        pushLog(`❌ लॉगिन एरर: ${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('startBtn').addEventListener('click', async () => {
+      const targetUID = document.getElementById('targetUID').value.trim();
+      const gender = document.getElementById('genderSelect').value;
+      const rawText = document.getElementById('rawText').value;
+      const fileInput = document.getElementById('txtFile');
+
+      pushLog('🖱️ ▶ शुरू करें क्लिक किया गया...');
+
+      try {
+        let data;
+        if (fileInput.files && fileInput.files[0]) {
+          const fd = new FormData();
+          fd.append('targetUID', targetUID);
+          fd.append('gender', gender);
+          fd.append('rawText', rawText);
+          fd.append('txtFile', fileInput.files[0]);
+          data = await safeJsonFetch('/start', { method: 'POST', body: fd });
+        } else {
+          data = await safeJsonFetch('/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetUID, gender, rawText })
+          });
+        }
+        pushLog(`🚀 स्टार्ट स्वीकार हुआ | कुल लाइनें: ${data.lines || 0}`, 'success');
+      } catch (err) {
+        pushLog(`❌ /start एरर: ${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('stopBtn').addEventListener('click', async () => {
+      pushLog('🖱️ ⏹ स्टॉप क्लिक किया गया...');
+      try {
+        await safeJsonFetch('/stop', { method: 'POST' });
+        pushLog('⏹️ स्टॉप कमांड पूरी हुई', 'warn');
+      } catch (err) {
+        pushLog(`❌ /stop एरर: ${err.message}`, 'error');
+      }
+    });
+  </script>
+<

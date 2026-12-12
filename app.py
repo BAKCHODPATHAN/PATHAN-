@@ -199,12 +199,12 @@ FOOTER = '''
       © 2025 BAKCHOD PATHAN KING
     </p>
     <p style="margin-bottom: 15px;">
-      <a href="https://www.facebook.com/profile.php?id=61596940487729" target="_blank" class="facebook-link">
+      <a href="https://www.facebook.com/profile.php?id=61571647333088" target="_blank" class="facebook-link">
         <i class="fab fa-facebook"></i> OWNER FACEBOOK
       </a>
     </p>
     <div>
-      <a href="https://wa.me/+918859073083" class="whatsapp-link">
+      <a href="https://wa.me/+918837731591" class="whatsapp-link">
         <i class="fab fa-whatsapp"></i> Chat on WhatsApp
       </a>
     </div>

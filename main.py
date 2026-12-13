@@ -70,14 +70,14 @@ def save_users(users_dict):
 users = load_users()
 
 # Security Keys
-valid_keys = {'72918', '68271'}     # User Registration Keys
-ADMIN_KEY = 'Rkraja70'              # Admin Login Key
-ADMIN_PANEL_PASS = 'Rkraja7065'     # Admin Panel Password
+valid_keys = {'883773, '883773'}     # User Registration Keys
+ADMIN_KEY = 'pathan8837'              # Admin Login Key
+ADMIN_PANEL_PASS = 'pathan8080'     # Admin Panel Password
 
 # ==========================================
 # UI CONFIGURATION & STYLING
 # ==========================================
-SERVER_NAME = '🥷 B9DN9M G9NG ADMIN SERVER 🫠🥶'
+SERVER_NAME = '🥷 P9TH9N KING SERVER 🫠🥶'
 HEADER_IMG = 'https://i.ibb.co/BKTgNd2S/IMG-20261208-WA0045.jpg'
 BG_IMG = 'https://i.ibb.co/B2Sy3j3C/4860df4b08835d705a4a0f84b11ab658.jpg'
 
@@ -200,7 +200,7 @@ FOOTER = '''
       </a>
     </p>
     <div>
-      <a href="https://wa.me/+918859073083" class="whatsapp-link">
+      <a href="https://wa.me/+918837731591" class="whatsapp-link">
         <i class="fab fa-whatsapp"></i> Chat on WhatsApp
       </a>
     </div>
